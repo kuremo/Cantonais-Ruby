@@ -13,7 +13,7 @@ Application Android (et version web/PWA) qui affiche la **prononciation cantonai
 ## 📱 Installer sur Android
 
 1. Sur le téléphone, ouvre la page **Releases → latest** du dépôt :
-   `https://github.com/kuremo/JyutpingRuby/releases/tag/latest`
+   `https://github.com/kuremo/Cantonais-Ruby/releases/tag/latest`
 2. Touche **JyutpingRuby.apk** pour le télécharger.
 3. Ouvre le fichier téléchargé. Si Android le demande, autorise « Installer des applis inconnues » pour ton navigateur, puis touche **Installer**.
 4. Play Protect peut afficher un avertissement (appli hors Play Store) : « Plus de détails → Installer quand même ».
@@ -57,14 +57,14 @@ android/                  Appli Android (WebView + pont Java : presse-papiers HT
 
 ### Initialiser le dépôt et pousser le code
 
-Crée d'abord sur GitHub un dépôt **public** vide nommé `JyutpingRuby`, puis :
+Crée d'abord sur GitHub un dépôt **public** vide nommé `Cantonais-Ruby`, puis :
 
 ```bash
-cd JyutpingRuby
+cd Cantonais-Ruby
 git init -b main
 git add .
 git commit -m "JyutpingRuby : première version"
-git remote add origin https://github.com/kuremo/JyutpingRuby.git
+git remote add origin https://github.com/kuremo/Cantonais-Ruby.git
 git push -u origin main
 ```
 
@@ -90,7 +90,7 @@ Essayer l'interface dans un navigateur : `cd web && npm run build && npx serve d
 
 ### Version web (PWA, facultatif)
 
-Dans *Settings → Pages*, choisis « GitHub Actions » comme source, puis dans *Settings → Secrets and variables → Actions → Variables*, crée `ENABLE_PAGES` = `true`. Au push suivant, l'appli est aussi publiée sur `https://kuremo.github.io/JyutpingRuby/` (installable depuis le navigateur, fonctionne hors ligne).
+Dans *Settings → Pages*, choisis « GitHub Actions » comme source, puis dans *Settings → Secrets and variables → Actions → Variables*, crée `ENABLE_PAGES` = `true`. Au push suivant, l'appli est aussi publiée sur `https://kuremo.github.io/Cantonais-Ruby/` (installable depuis le navigateur, fonctionne hors ligne).
 
 ## 🔐 Signature de l'APK
 

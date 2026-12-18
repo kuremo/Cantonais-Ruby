@@ -5,7 +5,7 @@ plugins {
 def ciVersionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
 def ciVersionName = System.getenv("VERSION_NAME") ?: "1.0.0-local"
 def keystoreFile = System.getenv("KEYSTORE_FILE")
-def ghRepo = System.getenv("GITHUB_REPOSITORY") ?: "kuremo/JyutpingRuby"
+def ghRepo = System.getenv("GITHUB_REPOSITORY") ?: "kuremo/Cantonais-Ruby"
 
 android {
     namespace "io.github.kuremo.jyutpingruby"
