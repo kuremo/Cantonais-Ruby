@@ -1,0 +1,21 @@
+import assert from "node:assert/strict";
+import { writeFileSync, mkdirSync } from "node:fs";
+import { annotate } from "../src/annotate.js";
+import { toDocx, toHtmlDocument, toPlainText } from "../src/exporters.js";
+
+const lines = annotate("月光光，照地堂\n\n我哋一齊唱歌啦 ABC\n我爱你");
+assert.equal(lines.length, 4);
+assert.equal(lines[0][0].reading, "jyut6");
+assert.equal(lines[1].length, 0);
+assert.ok(lines[2].some((t) => t.ch === "哋" && t.reading === "dei6"));
+assert.equal(lines[3][1].reading, "oi3"); // simplifié
+
+const opts = { mode: "yale", baseSize: 20, rubyRatio: 0.5 };
+const docx = toDocx(lines, opts);
+assert.equal(docx[0], 0x50); assert.equal(docx[1], 0x4b);
+const plain = toPlainText(lines, "yale");
+assert.ok(plain.startsWith("月(yuht)光(gwōng)"), plain);
+mkdirSync("test-out", { recursive: true });
+writeFileSync("test-out/sample.docx", docx);
+writeFileSync("test-out/sample.html", toHtmlDocument(lines, opts));
+console.log("export: OK —", plain.split("\n")[0]);

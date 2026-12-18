@@ -1,0 +1,123 @@
+name: Build & Release APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Interface web (build + tests)
+        working-directory: web
+        run: |
+          npm ci
+          npm test
+          npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Clé de signature
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          SECRET_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+              echo "KEYSTORE_PASSWORD=$SECRET_STORE_PASSWORD"
+              echo "KEY_ALIAS=$SECRET_KEY_ALIAS"
+              echo "KEY_PASSWORD=$SECRET_KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Signature : clé privée (secrets du dépôt)"
+          else
+            # Clé fournie dans le dépôt : stable d'une version à l'autre, donc les mises à jour
+            # s'installent par-dessus l'ancienne version. Voir README (section Signature).
+            {
+              echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/android/keystore/jyutpingruby-public.jks"
+              echo "KEYSTORE_PASSWORD=jyutpingruby"
+              echo "KEY_ALIAS=jyutpingruby"
+              echo "KEY_PASSWORD=jyutpingruby"
+            } >> "$GITHUB_ENV"
+            echo "Signature : clé du dépôt (android/keystore)"
+          fi
+
+      - name: Compiler l'APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/JyutpingRuby.apk"
+          printf '{"versionCode":%s,"versionName":"%s","apk":"JyutpingRuby.apk"}\n' "$VERSION_CODE" "$VERSION_NAME" > "$GITHUB_WORKSPACE/version.json"
+
+      - name: Déplacer le tag latest
+        run: |
+          git tag -f latest
+          git push -f origin latest
+
+      - name: Publier la release latest
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: JyutpingRuby (dernière version)
+          prerelease: false
+          make_latest: true
+          body: |
+            Version ${{ env.VERSION_NAME }} — compilée automatiquement depuis ${{ github.sha }}.
+
+            📱 Installation : ouvre cette page sur ton téléphone Android, touche **JyutpingRuby.apk**, puis « Installer » (autorise l'installation depuis ton navigateur si Android le demande).
+            Les mises à jour s'installent par-dessus l'ancienne version, sans perdre tes réglages.
+          files: |
+            JyutpingRuby.apk
+            version.json
+
+  pages:
+    # Version web (PWA) sur GitHub Pages : facultative, ne bloque jamais l'APK.
+    needs: build
+    if: vars.ENABLE_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - working-directory: web
+        run: npm ci && npm run build
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+      - uses: actions/deploy-pages@v4

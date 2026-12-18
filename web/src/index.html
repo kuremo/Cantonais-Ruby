@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b23a48">
+<title>JyutpingRuby</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <h1>粵 JyutpingRuby</h1>
+  <div class="seg" role="group" aria-label="Romanisation">
+    <button id="modeYale" class="on">Yale</button>
+    <button id="modeJp">Jyutping</button>
+  </div>
+  <button id="btnSettings" class="icon" aria-label="Réglages">⚙</button>
+</header>
+
+<section id="inputPanel">
+  <textarea id="input" rows="5" placeholder="Colle ici des paroles en chinois (繁體 / 简体 / 粵語 : 咗、唔、嘅…)"></textarea>
+  <div class="row">
+    <button id="btnPaste">📋 Coller</button>
+    <button id="btnClear">✕ Effacer</button>
+    <button id="btnSing" class="primary">🎤 Mode chant</button>
+  </div>
+</section>
+
+<p id="hint" class="hint">Touche un caractère souligné en pointillé pour choisir une autre lecture.</p>
+<main id="output" aria-live="polite"></main>
+
+<footer class="bar exports">
+  <button id="btnWord" title="Copier pour Word">📋 Word</button>
+  <button id="btnDocx">.docx</button>
+  <button id="btnHtml">HTML</button>
+  <button id="btnPng">PNG</button>
+  <button id="btnShare" aria-label="Partager le .docx">↗</button>
+</footer>
+
+<button id="btnExitSing" class="floating" hidden>✎ Modifier</button>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h2>Réglages</h2>
+    <label>Taille du texte <output id="vBase"></output>
+      <input type="range" id="sBase" min="14" max="48" step="1"></label>
+    <label>Taille des rubis <output id="vRuby"></output>
+      <input type="range" id="sRuby" min="30" max="80" step="5"></label>
+    <label>Interligne <output id="vLine"></output>
+      <input type="range" id="sLine" min="100" max="250" step="10"></label>
+    <label class="check"><input type="checkbox" id="sDark"> Thème sombre</label>
+    <label class="check"><input type="checkbox" id="sMarks"> Souligner les caractères à plusieurs lectures</label>
+    <label class="check"><input type="checkbox" id="sToneColor"> Couleur par ton</label>
+    <p class="small">Dictionnaire : to-jyutping (CanCLID, BSD-2), basé sur Rime Cantonese (CC BY 4.0). 100 % hors ligne.</p>
+    <p class="small" id="appVersion"></p>
+    <div class="row"><button type="button" id="btnUpdate" hidden>Vérifier les mises à jour</button><button class="primary">Fermer</button></div>
+  </form>
+</dialog>
+
+<dialog id="picker">
+  <form method="dialog">
+    <h2 id="pickTitle"></h2>
+    <div id="pickList" class="picklist"></div>
+    <div class="row"><button value="reset" id="pickReset">Automatique</button><button value="cancel">Annuler</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+plugins {
+    id "com.android.application"
+}
+
+def ciVersionCode = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+def ciVersionName = System.getenv("VERSION_NAME") ?: "1.0.0-local"
+def keystoreFile = System.getenv("KEYSTORE_FILE")
+def ghRepo = System.getenv("GITHUB_REPOSITORY") ?: "kuremo/JyutpingRuby"
+
+android {
+    namespace "io.github.kuremo.jyutpingruby"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "io.github.kuremo.jyutpingruby"
+        minSdk 24
+        targetSdk 35
+        versionCode ciVersionCode
+        versionName ciVersionName
+        buildConfigField "String", "GITHUB_REPO", "\"${ghRepo}\""
+    }
+
+    signingConfigs {
+        release {
+            if (keystoreFile != null && file(keystoreFile).exists()) {
+                storeFile file(keystoreFile)
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystoreFile != null ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // L'interface web (construite par `npm run build` dans /web) est embarquée telle quelle.
+    sourceSets {
+        main.assets.srcDirs += ["../../web/dist"]
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+    implementation "androidx.core:core:1.13.1"
+}
+
+tasks.register("checkWebBundle") {
+    doLast {
+        if (!file("../../web/dist/index.html").exists()) {
+            throw new GradleException("web/dist absent : lancez d'abord `cd web && npm ci && npm run build`")
+        }
+    }
+}
+preBuild.dependsOn("checkWebBundle")
