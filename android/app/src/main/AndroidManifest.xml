@@ -2,6 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Uniquement pour vérifier les mises à jour sur GitHub : l'annotation reste 100 % hors ligne -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 11+ : nécessaire pour trouver le moteur de synthèse vocale -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -17,7 +23,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- Permet « Partager » du texte depuis une autre app vers JyutpingRuby -->
+            <!-- Permet « Partager » du texte depuis une autre app vers CantonaisRuby -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />

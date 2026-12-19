@@ -1,12 +1,14 @@
 import { annotate, applyOverrides } from "./annotate.js";
 import { formatReading } from "./romanize.js";
 import { toRubyHtml, toHtmlDocument, toPlainText, toDocx, toCanvas } from "./exporters.js";
-import { copyRich, pasteText, saveFile, shareFile, toast } from "./platform.js";
+import { copyRich, pasteText, saveFile, shareFile, toast, speak, stopSpeaking } from "./platform.js";
+import { setDictionary, translateLines, hasDictionary } from "./translate.js";
 
 const $ = (id) => document.getElementById(id);
+const PREFIX = "jr."; // préfixe historique conservé pour garder les réglages après le renommage
 const store = {
-  get(k, d) { try { const v = localStorage.getItem("jr." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("jr." + k, JSON.stringify(v)); } catch {} },
+  get(k, d) { try { const v = localStorage.getItem(PREFIX + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(PREFIX + k, JSON.stringify(v)); } catch {} },
 };
 
 const state = {
@@ -18,11 +20,21 @@ const state = {
   dark: store.get("dark", matchMedia("(prefers-color-scheme: dark)").matches),
   marks: store.get("marks", true),
   tones: store.get("tones", false),
+  translate: store.get("translate", true),
+  colors: store.get("colors", true),
+  rate: store.get("rate", 90),
   overrides: store.get("overrides", {}), // "li:ti" -> { ch, r }
   lines: [],
 };
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+let lastWords = [];
+function currentView() {
+  const { lines, words } = translateLines(currentLines());
+  lastWords = words;
+  return { lines, words };
+}
 
 function currentLines() {
   const ov = {};
@@ -35,23 +47,32 @@ function currentLines() {
 }
 
 function render() {
-  const lines = currentLines();
+  const { lines, words } = currentView();
   const out = lines
     .map((tokens, li) => {
       if (!tokens.length) return `<p class="empty"></p>`;
+      const gl = (words[li] || []).filter((w) => w.gloss);
+      const gloss = gl.length
+        ? `<div class="gloss">${gl.map((w) => `<span class="c${w.color}">${esc(w.gloss)}</span>`).join('<span class="sep"> · </span>')}</div>`
+        : "";
+      const hasHan = tokens.some((t) => t.han);
       return (
+        `<div class="line">` +
+        (hasHan ? `<button class="spk" data-li="${li}" aria-label="Écouter la ligne">🔊</button>` : "") +
         "<p>" +
         tokens
           .map((t, ti) => {
             if (!t.reading) return t.ch === " " ? "&nbsp;" : esc(t.ch);
             const tone = t.reading.slice(-1);
             const cls = ["t" + tone];
+            if (t.color >= 0) cls.push("c" + t.color);
             if (t.candidates.length > 1) cls.push("poly");
             if (t.overridden) cls.push("over");
             return `<ruby class="${cls.join(" ")}" data-k="${li}:${ti}"><span class="b">${esc(t.ch)}</span><rt>${esc(formatReading(t.reading, state.mode))}</rt></ruby>`;
           })
           .join("") +
-        "</p>"
+        "</p></div>" +
+        gloss
       );
     })
     .join("");
@@ -71,16 +92,22 @@ function applySettings() {
   document.body.classList.toggle("dark", state.dark);
   document.body.classList.toggle("marks", state.marks);
   document.body.classList.toggle("tones", state.tones);
+  document.body.classList.toggle("translate", state.translate);
+  document.body.classList.toggle("colors", state.colors);
+  $("vRate").textContent = state.rate + " %";
   $("modeYale").classList.toggle("on", state.mode === "yale");
   $("modeJp").classList.toggle("on", state.mode === "jyutping");
   $("vBase").textContent = state.base + " px";
   $("vRuby").textContent = state.ruby + " %";
   $("vLine").textContent = (state.line / 100).toFixed(1);
-  for (const k of ["base", "ruby", "line", "dark", "marks", "tones", "mode"]) store.set(k, state[k]);
+  for (const k of ["base", "ruby", "line", "dark", "marks", "tones", "mode", "translate", "colors", "rate"]) store.set(k, state[k]);
 }
 
 function exportOpts() {
-  return { mode: state.mode, baseSize: Math.round(state.base * 0.75), rubyRatio: state.ruby / 100, dark: state.dark };
+  return {
+    mode: state.mode, baseSize: Math.round(state.base * 0.75), rubyRatio: state.ruby / 100, dark: state.dark,
+    translate: state.translate && hasDictionary(), colors: state.colors && hasDictionary(), words: lastWords,
+  };
 }
 
 function stamp() {
@@ -134,9 +161,27 @@ const bindCheck = (id, key) => {
 bindCheck("sDark", "dark");
 bindCheck("sMarks", "marks");
 bindCheck("sToneColor", "tones");
+bindCheck("sTranslate", "translate");
+bindCheck("sColors", "colors");
+bindRange("sRate", "rate");
+
+// --- Prononciation (synthèse vocale cantonais de Hong Kong) ---------------------
+let speakingLi = null;
+$("output").addEventListener("click", (e) => {
+  const b = e.target.closest("button.spk");
+  if (!b) return;
+  e.stopPropagation();
+  const li = Number(b.dataset.li);
+  if (speakingLi === li) { stopSpeaking(); speakingLi = null; return; }
+  speakingLi = li;
+  const text = state.lines[li].map((t) => t.ch).join("");
+  speak(text, state.rate / 100, () => { speakingLi = null; });
+}, true);
 
 // --- Choix des polyphones -------------------------------------------------------
 let pickKey = null;
+let pickChar = "";
+$("pickSpeak").addEventListener("click", (e) => { e.preventDefault(); speak(pickChar, state.rate / 100); });
 $("output").addEventListener("click", (e) => {
   const rb = e.target.closest("ruby.poly");
   if (!rb) return;
@@ -144,6 +189,7 @@ $("output").addEventListener("click", (e) => {
   const [li, ti] = pickKey.split(":").map(Number);
   const tok = currentLines()[li][ti];
   $("pickTitle").textContent = `${tok.ch} — choisir la lecture`;
+  pickChar = tok.ch;
   $("pickList").innerHTML = tok.candidates
     .map((c, i) => `<button value="pick" data-r="${c}" class="${c === tok.reading ? "cur" : ""}">${esc(formatReading(c, "yale"))}<small>${c}${i === 0 ? " · auto" : ""}</small></button>`)
     .join("");
@@ -170,29 +216,31 @@ const nonEmpty = () => {
 };
 $("btnWord").onclick = async () => {
   if (!nonEmpty()) return;
-  const lines = currentLines();
-  const html = `<html><head><meta charset="utf-8"></head><body>${toRubyHtml(lines, exportOpts())}</body></html>`;
-  const ok = await copyRich(html, toPlainText(lines, state.mode));
+  const { lines, words } = currentView();
+  const opts = exportOpts();
+  const html = `<html><head><meta charset="utf-8"></head><body>${toRubyHtml(lines, opts)}</body></html>`;
+  const ok = await copyRich(html, toPlainText(lines, state.mode, opts.translate ? words : null));
   toast(ok ? "Copié ! Colle dans Word (si les rubis sautent, utilise .docx)" : "Copie impossible : utilise l'export .docx");
 };
-const docxBytes = () => toDocx(currentLines(), exportOpts());
+const docxBytes = () => { const v = currentView(); return toDocx(v.lines, exportOpts()); };
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-$("btnDocx").onclick = () => { if (nonEmpty()) saveFile(docxBytes(), `jyutpingruby-${stamp()}.docx`, DOCX); };
-$("btnShare").onclick = () => { if (nonEmpty()) shareFile(docxBytes(), `jyutpingruby-${stamp()}.docx`, DOCX); };
+$("btnDocx").onclick = () => { if (nonEmpty()) saveFile(docxBytes(), `cantonaisruby-${stamp()}.docx`, DOCX); };
+$("btnShare").onclick = () => { if (nonEmpty()) shareFile(docxBytes(), `cantonaisruby-${stamp()}.docx`, DOCX); };
 $("btnHtml").onclick = () => {
   if (!nonEmpty()) return;
-  const bytes = new TextEncoder().encode(toHtmlDocument(currentLines(), exportOpts()));
-  saveFile(bytes, `jyutpingruby-${stamp()}.html`, "text/html");
+  const bytes = new TextEncoder().encode(toHtmlDocument(currentView().lines, exportOpts()));
+  saveFile(bytes, `cantonaisruby-${stamp()}.html`, "text/html");
 };
 $("btnPng").onclick = async () => {
   if (!nonEmpty()) return;
   await document.fonts?.ready;
-  const canvas = toCanvas(currentLines(), exportOpts());
+  const v = currentView();
+  const canvas = toCanvas(v.lines, exportOpts());
   const b64 = canvas.toDataURL("image/png").split(",")[1];
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  saveFile(bytes, `jyutpingruby-${stamp()}.png`, "image/png");
+  saveFile(bytes, `cantonaisruby-${stamp()}.png`, "image/png");
 };
 
 if (window.AndroidBridge?.checkUpdate) {
@@ -204,6 +252,10 @@ if (window.AndroidBridge?.checkUpdate) {
 // --- Démarrage -----------------------------------------------------------------
 applySettings();
 reannotate();
+fetch("fr-dict.tsv")
+  .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+  .then((t) => { setDictionary(t); render(); })
+  .catch(() => toast("Dictionnaire français indisponible"));
 if ("serviceWorker" in navigator && location.protocol === "https:" && !window.AndroidBridge) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }

@@ -11,6 +11,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
@@ -32,9 +34,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
+import java.util.Locale;
 
 /**
- * JyutpingRuby : l'interface est une page web locale (assets/index.html),
+ * CantonaisRuby : l'interface est une page web locale (assets/index.html),
  * servie hors ligne par WebViewAssetLoader. Ce pont Java fournit le
  * presse-papiers HTML (pour Word), l'enregistrement et le partage de fichiers.
  */
@@ -44,6 +47,9 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private byte[] pendingBytes;
+    private TextToSpeech tts;
+    private boolean ttsReady = false;
+    private Locale ttsLocale = null;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -79,6 +85,66 @@ public class MainActivity extends Activity {
             webView.loadUrl(START_URL);
         }
         checkForUpdate(false);
+        initTts();
+    }
+
+    // ---- Synthèse vocale : cantonais de Hong Kong ------------------------------------
+    private void initTts() {
+        tts = new TextToSpeech(this, status -> {
+            if (status != TextToSpeech.SUCCESS) return;
+            ttsReady = true;
+            Locale[] candidates = {
+                    Locale.forLanguageTag("yue-HK"),
+                    Locale.forLanguageTag("zh-HK"),
+                    new Locale("yue", "HK"),
+                    new Locale("zh", "HK"),
+            };
+            for (Locale l : candidates) {
+                if (tts.isLanguageAvailable(l) >= TextToSpeech.LANG_COUNTRY_AVAILABLE) {
+                    ttsLocale = l;
+                    break;
+                }
+            }
+            if (ttsLocale != null) tts.setLanguage(ttsLocale);
+            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String id) {}
+                @Override public void onDone(String id) { notifySpeakDone(); }
+                @Override public void onError(String id) { notifySpeakDone(); }
+            });
+        });
+    }
+
+    private void notifySpeakDone() {
+        runOnUiThread(() -> webView.evaluateJavascript("window.__speakDone && window.__speakDone()", null));
+    }
+
+    private void speakText(String text, float rate) {
+        if (!ttsReady) { toast("Synthèse vocale en cours de démarrage…"); return; }
+        if (ttsLocale == null) {
+            runOnUiThread(() -> new AlertDialog.Builder(this)
+                    .setTitle("Voix cantonaise manquante")
+                    .setMessage("Installe la voix « Chinois (Hong Kong) / Cantonais » : Paramètres → Synthèse vocale → "
+                            + "Moteur Google (Services vocaux Google) → Installer les données vocales.")
+                    .setPositiveButton("Ouvrir les réglages", (d, w) -> {
+                        try {
+                            startActivity(new Intent("com.android.settings.TTS_SETTINGS"));
+                        } catch (Exception e) {
+                            startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA));
+                        }
+                    })
+                    .setNegativeButton("Fermer", null)
+                    .show());
+            notifySpeakDone();
+            return;
+        }
+        tts.setSpeechRate(rate);
+        tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "cr-" + System.nanoTime());
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
     }
 
     // ---- Mise à jour depuis la release GitHub « latest » -------------------------
@@ -113,7 +179,7 @@ public class MainActivity extends Activity {
                 JSONObject j = new JSONObject(sb.toString());
                 long remote = j.getLong("versionCode");
                 String name = j.optString("versionName", String.valueOf(remote));
-                String apk = j.optString("apk", "JyutpingRuby.apk");
+                String apk = j.optString("apk", "CantonaisRuby.apk");
                 if (remote > installedVersionCode()) {
                     runOnUiThread(() -> new AlertDialog.Builder(this)
                             .setTitle("Mise à jour disponible")
@@ -187,7 +253,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void copyHtml(String html, String text) {
             ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            cm.setPrimaryClip(ClipData.newHtmlText("JyutpingRuby", text, html));
+            cm.setPrimaryClip(ClipData.newHtmlText("CantonaisRuby", text, html));
         }
 
         @JavascriptInterface
@@ -228,6 +294,16 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 toast("Partage impossible : " + e.getMessage());
             }
+        }
+
+        @JavascriptInterface
+        public void speak(String text, float rate) {
+            speakText(text, rate);
+        }
+
+        @JavascriptInterface
+        public void stopSpeaking() {
+            if (tts != null) tts.stop();
         }
 
         @JavascriptInterface

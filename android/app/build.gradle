@@ -12,6 +12,7 @@ android {
     compileSdk 35
 
     defaultConfig {
+        // Identifiant conservé depuis la v1 (JyutpingRuby) pour que les mises à jour s'installent par-dessus.
         applicationId "io.github.kuremo.jyutpingruby"
         minSdk 24
         targetSdk 35

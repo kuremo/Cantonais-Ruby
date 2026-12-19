@@ -74,8 +74,8 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/JyutpingRuby.apk"
-          printf '{"versionCode":%s,"versionName":"%s","apk":"JyutpingRuby.apk"}\n' "$VERSION_CODE" "$VERSION_NAME" > "$GITHUB_WORKSPACE/version.json"
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/CantonaisRuby.apk"
+          printf '{"versionCode":%s,"versionName":"%s","apk":"CantonaisRuby.apk"}\n' "$VERSION_CODE" "$VERSION_NAME" > "$GITHUB_WORKSPACE/version.json"
 
       - name: Déplacer le tag latest
         run: |
@@ -86,16 +86,16 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
-          name: JyutpingRuby (dernière version)
+          name: CantonaisRuby (dernière version)
           prerelease: false
           make_latest: true
           body: |
             Version ${{ env.VERSION_NAME }} — compilée automatiquement depuis ${{ github.sha }}.
 
-            📱 Installation : ouvre cette page sur ton téléphone Android, touche **JyutpingRuby.apk**, puis « Installer » (autorise l'installation depuis ton navigateur si Android le demande).
+            📱 Installation : ouvre cette page sur ton téléphone Android, touche **CantonaisRuby.apk**, puis « Installer » (autorise l'installation depuis ton navigateur si Android le demande).
             Les mises à jour s'installent par-dessus l'ancienne version, sans perdre tes réglages.
           files: |
-            JyutpingRuby.apk
+            CantonaisRuby.apk
             version.json
 
   pages:

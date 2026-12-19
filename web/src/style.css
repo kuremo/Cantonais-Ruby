@@ -19,7 +19,12 @@ textarea{width:100%;font-size:18px;padding:10px;border-radius:10px;border:1px so
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .row button{flex:1}
 #output{flex:1;padding:8px 14px 24px;font-size:var(--base);line-height:var(--lh);font-family:"Noto Sans TC","Noto Sans HK","Noto Sans CJK TC",sans-serif;word-break:break-all}
-#output p{margin:0 0 .35em}
+#output p{margin:0 0 .35em;flex:1}
+.line{display:flex;align-items:flex-end;gap:6px}
+.spk{flex:0 0 auto;font-size:16px;padding:2px 6px;border-radius:50%;line-height:1.2;margin-bottom:.45em;opacity:.75}
+.gloss{display:none;font-size:calc(var(--base) * .55);line-height:1.35;margin:-.2em 0 .7em 38px;font-family:system-ui,Roboto,sans-serif;font-style:italic;color:var(--muted);word-break:normal}
+body.translate .gloss{display:block}
+.gloss .sep{color:var(--muted)}
 #output p.empty{height:.8em}
 ruby{ruby-position:over;ruby-align:center;margin:0 .14em}
 rt{font-size:calc(var(--ruby) * 1em);color:var(--rt);font-family:"Roboto","Noto Sans",Arial,sans-serif;letter-spacing:0;line-height:1.1;user-select:none}
@@ -50,3 +55,13 @@ dialog label.check{display:flex;gap:8px;align-items:center}
 .picklist button.cur{border-color:var(--accent);border-width:2px}
 #toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:#333;color:#fff;padding:8px 14px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px}
 #toast.show{opacity:1}
+
+/* Couleurs par mot (même couleur pour le mot chinois et sa traduction) */
+body.colors .c0>.b,body.colors .gloss .c0{color:#d32f2f}body.colors .c1>.b,body.colors .gloss .c1{color:#1565c0}
+body.colors .c2>.b,body.colors .gloss .c2{color:#2e7d32}body.colors .c3>.b,body.colors .gloss .c3{color:#ef6c00}
+body.colors .c4>.b,body.colors .gloss .c4{color:#7b1fa2}body.colors .c5>.b,body.colors .gloss .c5{color:#00838f}
+body.colors .c6>.b,body.colors .gloss .c6{color:#c2185b}body.colors .c7>.b,body.colors .gloss .c7{color:#6d4c41}
+body.dark.colors .c0>.b,body.dark.colors .gloss .c0{color:#ff6e6e}body.dark.colors .c1>.b,body.dark.colors .gloss .c1{color:#64b5f6}
+body.dark.colors .c2>.b,body.dark.colors .gloss .c2{color:#81c784}body.dark.colors .c3>.b,body.dark.colors .gloss .c3{color:#ffb74d}
+body.dark.colors .c4>.b,body.dark.colors .gloss .c4{color:#ce93d8}body.dark.colors .c5>.b,body.dark.colors .gloss .c5{color:#4dd0e1}
+body.dark.colors .c6>.b,body.dark.colors .gloss .c6{color:#f48fb1}body.dark.colors .c7>.b,body.dark.colors .gloss .c7{color:#bcaaa4}

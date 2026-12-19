@@ -72,3 +72,28 @@ export function toast(msg) {
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.remove("show"), 2200);
 }
+
+// --- Synthèse vocale (cantonais de Hong Kong) -------------------------------------
+let speakDone = null;
+if (typeof window !== "undefined") window.__speakDone = () => { const f = speakDone; speakDone = null; f && f(); };
+
+export function speak(text, rate = 0.9, onDone) {
+  speakDone = onDone || null;
+  if (bridge && bridge.speak) { bridge.speak(text, rate); return; }
+  if (!("speechSynthesis" in window)) { toast("Synthèse vocale indisponible"); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-HK";
+  u.rate = rate;
+  const voice = speechSynthesis.getVoices().find((v) => /zh[-_]HK|yue/i.test(v.lang));
+  if (voice) u.voice = voice;
+  else toast("Aucune voix cantonaise installée : la lecture peut être en mandarin");
+  u.onend = u.onerror = () => window.__speakDone();
+  speechSynthesis.speak(u);
+}
+
+export function stopSpeaking() {
+  speakDone = null;
+  if (bridge && bridge.stopSpeaking) { bridge.stopSpeaking(); return; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}

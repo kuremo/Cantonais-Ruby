@@ -1,10 +1,12 @@
-# 粵 JyutpingRuby
+# 粵 CantonaisRuby
 
 Application Android (et version web/PWA) qui affiche la **prononciation cantonaise au-dessus de chaque caractère chinois**, en rubis (comme des furigana), pour suivre des paroles en chantant et les coller dans Word.
 
 - Romanisation **Yale à accents** par défaut (`làuh fēi`), bascule en un geste vers le **Jyutping chiffré** (`lau4 fei1`).
 - Chinois traditionnel, simplifié et caractères propres au cantonais (咗、唔、嘅、哋…).
 - **100 % hors ligne** : le dictionnaire est embarqué dans l'application.
+- **Traduction française mot à mot** sous chaque ligne, avec **la même couleur pour le mot chinois et sa traduction**.
+- **🔊 Écoute de la prononciation** en cantonais de Hong Kong (voix du téléphone), ligne par ligne ou caractère par caractère, vitesse réglable.
 - Choix manuel de la lecture des caractères à plusieurs prononciations (touche le caractère souligné en pointillé).
 - Réglages : taille du texte, taille des rubis, interligne, thème sombre, couleur par ton, mode chant plein écran.
 - Exports : **Copier pour Word**, **.docx natif avec rubis Word**, HTML, PNG, partage direct vers Word/Drive/Gmail.
@@ -14,13 +16,21 @@ Application Android (et version web/PWA) qui affiche la **prononciation cantonai
 
 1. Sur le téléphone, ouvre la page **Releases → latest** du dépôt :
    `https://github.com/kuremo/Cantonais-Ruby/releases/tag/latest`
-2. Touche **JyutpingRuby.apk** pour le télécharger.
+2. Touche **CantonaisRuby.apk** pour le télécharger.
 3. Ouvre le fichier téléchargé. Si Android le demande, autorise « Installer des applis inconnues » pour ton navigateur, puis touche **Installer**.
 4. Play Protect peut afficher un avertissement (appli hors Play Store) : « Plus de détails → Installer quand même ».
 
 **Mises à jour** : l'application vérifie la release `latest` au démarrage (au plus toutes les 6 h, et via Réglages → « Vérifier les mises à jour »). Si une version plus récente existe, elle propose de télécharger le nouvel APK ; il suffit de l'ouvrir et de toucher « Mettre à jour ». Android exige toujours ce dernier appui : aucune appli hors Play Store ne peut se mettre à jour en silence. La vérification est le seul usage d'Internet ; l'annotation reste hors ligne.
 
-Astuce : depuis n'importe quelle appli (navigateur, notes…), « Partager » un texte vers JyutpingRuby le colle directement dans la zone de saisie.
+Astuce : depuis n'importe quelle appli (navigateur, notes…), « Partager » un texte vers CantonaisRuby le colle directement dans la zone de saisie.
+
+## 🔊 Voix cantonaise
+
+La lecture utilise le moteur de synthèse vocale d'Android. Si l'appli signale qu'il manque la voix cantonaise : *Paramètres → Gestion générale (ou Système) → Synthèse vocale → Moteur Google → Installer les données vocales → Chinois (Hong Kong)*. Une fois la voix téléchargée, elle fonctionne hors ligne.
+
+## 🇫🇷 Traduction
+
+La traduction est **mot à mot** et hors ligne : chaque ligne est découpée en mots (plus long mot connu du dictionnaire) et chaque mot reçoit sa traduction la plus courante, dans la même couleur que le mot chinois. Ce n'est pas une traduction littéraire de la phrase : l'ordre des mots reste celui du chinois, et un mot à plusieurs sens peut recevoir le mauvais. Les mots grammaticaux cantonais (咗、嘅、啦、唔…) ont des gloses courtes faites main dans `web/src/fr-overrides.tsv`, facile à compléter.
 
 ## 📝 Word : ce qui marche et les limites connues
 
@@ -36,6 +46,7 @@ Autres limites : Google Docs ne gère pas les rubis Word (il les aplatit). La le
 ## 📚 Dictionnaire et licences
 
 - Moteur et dictionnaire : [**to-jyutping**](https://github.com/CanCLID/to-jyutping) de CanCLID (粵語計算語言學基礎建設組), licence **BSD-2-Clause**. Ses données proviennent de [**Rime Cantonese**](https://github.com/rime/rime-cantonese) (licence **CC BY 4.0**) et sont segmentées en mots pour choisir la bonne lecture des polyphones.
+- Traduction française : [**YFDICT**](https://cantonais.org) (dictionnaire cantonais-français de cantonais.org, basé sur CC-Canto de Pleco, **CC BY-SA 3.0**) et [**French CEDICT**](https://github.com/MityaPolianskii/french-cedict) (CFDICT de Chine Informations, CC BY-SA 3.0, et ajouts relus, CC BY-SA 4.0, dérivés de CC-CEDICT). Le fichier compact `web/src/fr-dict.tsv` est généré par `npm run dict` à partir de `web/data-src/` et reste sous **CC BY-SA 4.0**.
 - Conversion Jyutping → Yale : code maison (`web/src/romanize.js`), selon le système Yale de Huang & Kok (1958) : ton 1 macron (ā), ton 2 aigu (á), ton 3 sans marque, tons 4/5/6 avec *h* (àh, áh, ah).
 - Code de l'application : licence **MIT** (voir `LICENSE`).
 
@@ -46,6 +57,8 @@ web/                      Interface (HTML/CSS/JS) — aussi utilisable seule en 
   src/annotate.js         Annotation (to-jyutping)
   src/romanize.js         Jyutping → Yale accentué
   src/exporters.js        HTML <ruby>, .docx (w:ruby), PNG (canvas), texte brut
+  src/translate.js        Découpage en mots + traduction mot à mot
+  src/fr-dict.tsv         Dictionnaire chinois → français compact (généré)
   src/zip.js              Petit écrivain ZIP pour le .docx
   src/platform.js         Pont Android / repli navigateur
   test/                   Tests (npm test)
@@ -63,7 +76,7 @@ Crée d'abord sur GitHub un dépôt **public** vide nommé `Cantonais-Ruby`, pui
 cd Cantonais-Ruby
 git init -b main
 git add .
-git commit -m "JyutpingRuby : première version"
+git commit -m "CantonaisRuby : première version"
 git remote add origin https://github.com/kuremo/Cantonais-Ruby.git
 git push -u origin main
 ```
