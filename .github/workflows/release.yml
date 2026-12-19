@@ -82,6 +82,17 @@ jobs:
           git tag -f latest
           git push -f origin latest
 
+      - name: Retirer les anciens fichiers de la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for a in $(gh release view latest --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null); do
+            case "$a" in
+              CantonaisRuby.apk|version.json) ;;
+              *) gh release delete-asset latest "$a" --repo "$GITHUB_REPOSITORY" -y ;;
+            esac
+          done
+
       - name: Publier la release latest
         uses: softprops/action-gh-release@v2
         with:
