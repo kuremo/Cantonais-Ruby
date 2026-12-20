@@ -5,7 +5,7 @@
   "scripts": {
     "build": "node build.mjs",
     "dict": "node scripts/build-dict.mjs",
-    "test": "node test/romanize.test.mjs && node test/export.test.mjs"
+    "test": "node test/romanize.test.mjs && node test/translate.test.mjs"
   },
   "license": "MIT",
   "dependencies": {

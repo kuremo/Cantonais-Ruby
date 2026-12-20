@@ -9,38 +9,72 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<header class="bar">
-  <h1>粵 CantonaisRuby</h1>
-  <div class="seg" role="group" aria-label="Romanisation">
-    <button id="modeYale" class="on">Yale</button>
-    <button id="modeJp">Jyutping</button>
-  </div>
-  <button id="btnSettings" class="icon" aria-label="Réglages">⚙</button>
-</header>
+<body class="view-home">
 
-<section id="inputPanel">
-  <textarea id="input" rows="5" placeholder="Colle ici des paroles en chinois (繁體 / 简体 / 粵語 : 咗、唔、嘅…)"></textarea>
-  <div class="row">
-    <button id="btnPaste">📋 Coller</button>
-    <button id="btnClear">✕ Effacer</button>
-    <button id="btnSing" class="primary">🎤 Mode chant</button>
+<!-- ======================= ACCUEIL ======================= -->
+<section id="home">
+  <header class="bar">
+    <h1>粵 CantonaisRuby</h1>
+    <button class="icon btnSettings" aria-label="Réglages">⚙</button>
+  </header>
+  <nav id="crumbs" class="crumbs"></nav>
+  <div class="row pad">
+    <button id="btnNewFile" class="primary">＋ Nouveau fichier</button>
+    <button id="btnNewFolder">＋ Dossier</button>
   </div>
+  <div id="folderGrid" class="grid"></div>
+  <div id="fileList" class="files"></div>
+  <p id="emptyHint" class="hint" hidden>Ce dossier est vide. Crée un fichier pour coller des paroles.</p>
 </section>
 
-<p id="hint" class="hint">Touche un caractère souligné en pointillé pour choisir une autre lecture.</p>
-<main id="output" aria-live="polite"></main>
+<!-- ======================= FICHIER ======================= -->
+<section id="file">
+  <header class="bar">
+    <button id="btnHome" class="icon" aria-label="Accueil">🏠</button>
+    <input id="docTitle" class="title" aria-label="Nom du fichier" placeholder="Sans titre">
+    <div class="seg" role="group" aria-label="Romanisation">
+      <button class="modeYale on">Yale</button>
+      <button class="modeJp">Jyut</button>
+    </div>
+    <button class="icon btnSettings" aria-label="Réglages">⚙</button>
+  </header>
 
-<footer class="bar exports">
-  <button id="btnWord" title="Copier pour Word">📋 Word</button>
-  <button id="btnDocx">.docx</button>
-  <button id="btnHtml">HTML</button>
-  <button id="btnPng">PNG</button>
-  <button id="btnShare" aria-label="Partager le .docx">↗</button>
-</footer>
+  <div id="yt" class="yt">
+    <div id="ytFrame" class="ytframe" hidden><div id="ytHost"></div></div>
+    <div class="row ytbar">
+      <span id="ytTitle" class="yttitle">▶ Aucune vidéo YouTube</span>
+      <button id="ytChange" class="small-btn">🔗 Vidéo</button>
+      <button id="ytToggle" class="small-btn" hidden>▲</button>
+    </div>
+  </div>
 
-<button id="btnExitSing" class="floating" hidden>✎ Modifier</button>
+  <nav class="tabs" role="tablist">
+    <button data-tab="orig" role="tab">Original</button>
+    <button data-tab="ruby" role="tab" class="on">Rubis + traduction</button>
+    <button data-tab="notes" role="tab">Commentaires</button>
+  </nav>
 
+  <div id="tab-orig" class="tab" hidden>
+    <textarea id="input" placeholder="Colle ici des paroles en chinois (繁體 / 简体 / 粵語 : 咗、唔、嘅…)"></textarea>
+    <div class="row">
+      <button id="btnPaste">📋 Coller</button>
+      <button id="btnClear">✕ Effacer</button>
+    </div>
+  </div>
+
+  <div id="tab-ruby" class="tab">
+    <p id="hint" class="hint">Touche un caractère souligné pour choisir une autre lecture · 🔊 pour écouter la ligne.</p>
+    <main id="output" aria-live="polite"></main>
+    <button id="btnSing" class="floating">⛶ Plein écran</button>
+  </div>
+
+  <div id="tab-notes" class="tab" hidden>
+    <textarea id="notes" placeholder="Tes commentaires, notes de vocabulaire, remarques sur la chanson…"></textarea>
+  </div>
+  <div id="saved" class="saved" aria-live="polite"></div>
+</section>
+
+<!-- ======================= DIALOGUES ======================= -->
 <dialog id="settings">
   <form method="dialog">
     <h2>Réglages</h2>
@@ -57,9 +91,16 @@
     <label class="check"><input type="checkbox" id="sColors"> Même couleur pour le mot chinois et sa traduction</label>
     <label>Vitesse de la voix <output id="vRate"></output>
       <input type="range" id="sRate" min="50" max="130" step="10"></label>
-    <p class="small">Prononciation : to-jyutping (CanCLID, BSD-2), données Rime Cantonese (CC BY 4.0). Traduction : YFDICT / cantonais.org (CC BY-SA 3.0) et French CEDICT / CFDICT (CC BY-SA 3.0 et 4.0). 100 % hors ligne. Voix : moteur de synthèse vocale du téléphone (cantonais de Hong Kong).</p>
+    <h3>Sauvegarde</h3>
+    <p class="small">Tes fichiers sont enregistrés dans l'appli. Pense à faire une copie de sécurité de temps en temps : elle est perdue si tu désinstalles l'appli.</p>
+    <div class="row">
+      <button type="button" id="btnBackup">⬇ Copie de sécurité</button>
+      <button type="button" id="btnRestore">⬆ Restaurer</button>
+    </div>
+    <input type="file" id="restoreInput" accept=".json,application/json" hidden>
     <p class="small" id="appVersion"></p>
-    <div class="row"><button type="button" id="btnUpdate" hidden>Vérifier les mises à jour</button><button class="primary">Fermer</button></div>
+    <p class="small">Prononciation : to-jyutping (CanCLID, BSD-2), données Rime Cantonese (CC BY 4.0). Traduction : YFDICT / cantonais.org (CC BY-SA 3.0) et French CEDICT / CFDICT (CC BY-SA 3.0 et 4.0). Voix : synthèse vocale du téléphone. Vidéos : YouTube (connexion nécessaire).</p>
+    <div class="row"><button type="button" id="btnUpdate" hidden>Mises à jour</button><button class="primary">Fermer</button></div>
   </form>
 </dialog>
 
@@ -71,6 +112,23 @@
   </form>
 </dialog>
 
+<dialog id="prompt">
+  <form method="dialog">
+    <h2 id="promptTitle"></h2>
+    <input id="promptInput" class="wide">
+    <div class="row"><button value="cancel">Annuler</button><button value="ok" class="primary">OK</button></div>
+  </form>
+</dialog>
+
+<dialog id="menu">
+  <form method="dialog">
+    <h2 id="menuTitle"></h2>
+    <div id="menuList" class="picklist"></div>
+    <div class="row"><button value="cancel">Fermer</button></div>
+  </form>
+</dialog>
+
+<input type="file" id="imageInput" accept="image/*" hidden>
 <div id="toast" role="status"></div>
 <script src="app.js"></script>
 </body>

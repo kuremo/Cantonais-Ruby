@@ -14,7 +14,12 @@ import android.os.Bundle;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Base64;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.widget.FrameLayout;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -44,6 +49,12 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String START_URL = "https://appassets.androidplatform.net/assets/index.html";
     private static final int REQ_SAVE = 42;
+    private static final int REQ_PICK = 43;
+    private ValueCallback<Uri[]> fileCallback;
+    private View customView;
+    private WebChromeClient.CustomViewCallback customViewCallback;
+    private FrameLayout root;
+    private WebChromeClient chromeClient;
 
     private WebView webView;
     private byte[] pendingBytes;
@@ -77,8 +88,46 @@ public class MainActivity extends Activity {
                 deliverSharedText(getIntent());
             }
         });
+        chromeClient = new WebChromeClient() {
+            // <input type="file"> : image de dossier, restauration d'une sauvegarde
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                try {
+                    startActivityForResult(params.createIntent(), REQ_PICK);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            // Plein écran de la vidéo YouTube
+            @Override
+            public void onShowCustomView(View view, CustomViewCallback callback) {
+                if (customView != null) { callback.onCustomViewHidden(); return; }
+                customView = view;
+                customViewCallback = callback;
+                root.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                webView.setVisibility(View.GONE);
+            }
+
+            @Override
+            public void onHideCustomView() {
+                if (customView == null) return;
+                root.removeView(customView);
+                customView = null;
+                webView.setVisibility(View.VISIBLE);
+                if (customViewCallback != null) customViewCallback.onCustomViewHidden();
+            }
+        };
+        webView.setWebChromeClient(chromeClient);
+        s.setMediaPlaybackRequiresUserGesture(true);
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
-        setContentView(webView);
+        root = new FrameLayout(this);
+        root.addView(webView, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
         } else {
@@ -223,8 +272,12 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (customView != null) {
+            chromeClient.onHideCustomView();
+            return;
+        }
         webView.evaluateJavascript(
-                "(function(){if(document.body.classList.contains('sing')){document.getElementById('btnExitSing').click();return 1}return 0})()",
+                "(function(){return window.__onBack ? window.__onBack() : 0})()",
                 value -> {
                     if (!"1".equals(value)) MainActivity.super.onBackPressed();
                 });
@@ -233,6 +286,13 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_PICK) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data));
+                fileCallback = null;
+            }
+            return;
+        }
         if (requestCode != REQ_SAVE) return;
         byte[] bytes = pendingBytes;
         pendingBytes = null;

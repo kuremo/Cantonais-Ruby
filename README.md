@@ -1,6 +1,6 @@
 # 粵 CantonaisRuby
 
-Application Android (et version web/PWA) qui affiche la **prononciation cantonaise au-dessus de chaque caractère chinois**, en rubis (comme des furigana), pour suivre des paroles en chantant et les coller dans Word.
+Application Android (et version web/PWA) qui affiche la **prononciation cantonaise au-dessus de chaque caractère chinois**, en rubis (comme des furigana), avec la traduction française, pour suivre des paroles en chantant.
 
 - Romanisation **Yale à accents** par défaut (`làuh fēi`), bascule en un geste vers le **Jyutping chiffré** (`lau4 fei1`).
 - Chinois traditionnel, simplifié et caractères propres au cantonais (咗、唔、嘅、哋…).
@@ -9,7 +9,10 @@ Application Android (et version web/PWA) qui affiche la **prononciation cantonai
 - **🔊 Écoute de la prononciation** en cantonais de Hong Kong (voix du téléphone), ligne par ligne ou caractère par caractère, vitesse réglable.
 - Choix manuel de la lecture des caractères à plusieurs prononciations (touche le caractère souligné en pointillé).
 - Réglages : taille du texte, taille des rubis, interligne, thème sombre, couleur par ton, mode chant plein écran.
-- Exports : **Copier pour Word**, **.docx natif avec rubis Word**, HTML, PNG, partage direct vers Word/Drive/Gmail.
+- **Fichiers enregistrés dans l'appli**, rangés dans des **dossiers** (avec une image au choix), et un écran d'accueil pour les retrouver.
+- Dans chaque fichier : trois onglets **Original / Rubis + traduction / Commentaires**, enregistrement automatique.
+- **Lecteur YouTube intégré** : chaque fichier retient sa vidéo et l'endroit où tu t'es arrêté, et la reprend à la réouverture (connexion Internet nécessaire pour la vidéo).
+- Copie de sécurité / restauration de tous les fichiers (Réglages → Sauvegarde).
 - Sans pub, sans compte, sans pistage.
 
 ## 📱 Installer sur Android
@@ -32,16 +35,9 @@ La lecture utilise le moteur de synthèse vocale d'Android. Si l'appli signale q
 
 La traduction est **mot à mot** et hors ligne : chaque ligne est découpée en mots (plus long mot connu du dictionnaire) et chaque mot reçoit sa traduction la plus courante, dans la même couleur que le mot chinois. Ce n'est pas une traduction littéraire de la phrase : l'ordre des mots reste celui du chinois, et un mot à plusieurs sens peut recevoir le mauvais. Les mots grammaticaux cantonais (咗、嘅、啦、唔…) ont des gloses courtes faites main dans `web/src/fr-overrides.tsv`, facile à compléter.
 
-## 📝 Word : ce qui marche et les limites connues
+## 💾 Fichiers et sauvegarde
 
-| Méthode | Résultat |
-|---|---|
-| **.docx** (bouton `.docx` ou `↗` pour l'envoyer à Word) | ✅ Recommandé. Vrais rubis Word (`<w:ruby>` / `<w:rt>`) : Word pour Windows/Mac, Word Android/iOS, Word en ligne, LibreOffice. Modifiables via *Accueil → Guide phonétique*. |
-| **Copier pour Word** puis coller | ⚠️ Dépend de la version. Word pour Windows/Mac (2016, 2019, 2021, 365) convertit en général le HTML `<ruby>` en guide phonétique. Word Android/iOS et Google Docs ignorent souvent les rubis au collage : tu obtiens alors `月(yuht)光(gwōng)`. Dans ce cas, utilise le .docx. |
-| **HTML** | Fichier ouvrable dans n'importe quel navigateur, et aussi dans Word (*Fichier → Ouvrir*). |
-| **PNG** | Image haute définition (fond clair ou sombre selon le thème), idéale pour afficher pendant le chant. |
-
-Autres limites : Google Docs ne gère pas les rubis Word (il les aplatit). La lecture d'un caractère polyphone est choisie selon le contexte de la ligne (précision ≈ 99 %), corrige-la à la main si besoin.
+Les fichiers et dossiers sont enregistrés dans l'appli (IndexedDB de la WebView), sans compte ni cloud. Ils sont **effacés si tu désinstalles l'appli** (pas lors d'une mise à jour). Pour les garder en lieu sûr : Réglages → *Copie de sécurité* crée un fichier `.json` que tu peux remettre plus tard avec *Restaurer*.
 
 ## 📚 Dictionnaire et licences
 
@@ -56,10 +52,10 @@ Autres limites : Google Docs ne gère pas les rubis Word (il les aplatit). La le
 web/                      Interface (HTML/CSS/JS) — aussi utilisable seule en PWA
   src/annotate.js         Annotation (to-jyutping)
   src/romanize.js         Jyutping → Yale accentué
-  src/exporters.js        HTML <ruby>, .docx (w:ruby), PNG (canvas), texte brut
+  src/db.js               Fichiers et dossiers (IndexedDB)
+  src/youtube.js          Lecteur YouTube intégré (API IFrame)
   src/translate.js        Découpage en mots + traduction mot à mot
   src/fr-dict.tsv         Dictionnaire chinois → français compact (généré)
-  src/zip.js              Petit écrivain ZIP pour le .docx
   src/platform.js         Pont Android / repli navigateur
   test/                   Tests (npm test)
 android/                  Appli Android (WebView + pont Java : presse-papiers HTML, fichiers, mises à jour)
